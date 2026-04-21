@@ -1,0 +1,29 @@
+{
+    "name": "ashampoo/ats-client",
+    "description": "Laravel client for the Ashampoo Translation Studio API",
+    "type": "library",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Ashampoo"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "illuminate/http": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Ashampoo\\AtsClient\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Ashampoo\\AtsClient\\AtsServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}
