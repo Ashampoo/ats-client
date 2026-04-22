@@ -1,26 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Ashampoo\AtsClient;
 
-class QueryParam
+final readonly class QueryParam
 {
     public function __construct(
-        public readonly string $name,
-        public readonly bool $required = false,
+        public string $name,
+        public bool $required = false,
     ) {}
-
-    public function getName(): string
-    {
-        return $this->name;
-    }
-
-    public function isRequired(): bool
-    {
-        return $this->required;
-    }
-
-    public function __toString(): string
-    {
-        return $this->name;
-    }
 }

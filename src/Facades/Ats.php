@@ -1,13 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Ashampoo\AtsClient\Facades;
 
-use Ashampoo\AtsClient\AtsClient;
+use Ashampoo\AtsClient\Contracts\AtsClientInterface;
 use Illuminate\Support\Facades\Facade;
 
 /**
- * @method static \Illuminate\Http\Client\Response send(\Ashampoo\AtsClient\Enums\AtsEndpoint $endpoint, array $params = [], array $data = [])
- * @method static \Illuminate\Http\Client\Response upload(\Ashampoo\AtsClient\Enums\AtsEndpoint $endpoint, string $filePath, string $fieldName = 'file', array $params = [], array $data = [])
+ * @method static \Illuminate\Http\Client\Response send(\Ashampoo\AtsClient\Enums\AtsEndpoint $endpoint, array $path = [], array $query = [], array $body = [])
+ * @method static \Illuminate\Http\Client\Response upload(\Ashampoo\AtsClient\Enums\AtsEndpoint $endpoint, string $filePath, string $fieldName = 'file', array $path = [], array $query = [], array $formFields = [])
  *
  * @see \Ashampoo\AtsClient\AtsClient
  */
@@ -15,6 +17,6 @@ class Ats extends Facade
 {
     protected static function getFacadeAccessor(): string
     {
-        return AtsClient::class;
+        return AtsClientInterface::class;
     }
 }

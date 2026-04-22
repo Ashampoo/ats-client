@@ -1,14 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Ashampoo\AtsClient;
 
+use Ashampoo\AtsClient\Contracts\AtsClientInterface;
 use Ashampoo\AtsClient\Enums\AtsEndpoint;
+use Ashampoo\AtsClient\Exceptions\AtsRequestException;
 use Ashampoo\AtsClient\Exceptions\MissingQueryParamException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 
-class AtsClient
+class AtsClient implements AtsClientInterface
 {
     public function __construct(
         protected string $baseUrl,
@@ -16,29 +22,49 @@ class AtsClient
         protected string $projectId,
     ) {}
 
-    /**
-     * @throws MissingQueryParamException
-     */
-    public function send(AtsEndpoint $endpoint, array $params = [], array $data = []): Response
-    {
-        $params = array_merge(['projectId' => $this->projectId], $params);
+    public function send(
+        AtsEndpoint $endpoint,
+        array $path = [],
+        array $query = [],
+        array $body = [],
+    ): Response {
+        $this->validateRequiredQueryParams($endpoint, $query);
 
-        $this->validateRequiredQueryParams($endpoint, $params);
+        $url = $this->buildUrl($endpoint, $path, $query);
+        $method = \strtolower($endpoint->method());
 
-        $path = $endpoint->resolve($params);
-        $method = strtolower($endpoint->method());
-
-        return $this->request()->{$method}($this->baseUrl . $path, $data);
+        try {
+            return $method === 'get'
+                ? $this->request()->get($url)
+                : $this->request()->asJson()->{$method}($url, $body);
+        } catch (RequestException $e) {
+            throw new AtsRequestException($e);
+        }
     }
 
-    public function upload(AtsEndpoint $endpoint, string $filePath, string $fieldName = 'file', array $params = [], array $data = []): Response
-    {
-        $params = array_merge(['projectId' => $this->projectId], $params);
-        $path = $endpoint->resolve($params);
+    public function upload(
+        AtsEndpoint $endpoint,
+        string $filePath,
+        string $fieldName = 'file',
+        array $path = [],
+        array $query = [],
+        array $formFields = [],
+    ): Response {
+        if (! \is_file($filePath) || ! \is_readable($filePath)) {
+            throw new InvalidArgumentException(\sprintf('File "%s" does not exist or is not readable.', $filePath));
+        }
 
-        return $this->request()
-            ->attach($fieldName, file_get_contents($filePath), basename($filePath))
-            ->post($this->baseUrl . $path, $data);
+        $this->validateRequiredQueryParams($endpoint, $query);
+
+        $url = $this->buildUrl($endpoint, $path, $query);
+
+        try {
+            return $this->request()
+                ->attach($fieldName, \file_get_contents($filePath), \basename($filePath))
+                ->post($url, $formFields);
+        } catch (RequestException $e) {
+            throw new AtsRequestException($e);
+        }
     }
 
     protected function request(): PendingRequest
@@ -48,11 +74,28 @@ class AtsClient
             ->throw();
     }
 
-    private function validateRequiredQueryParams(AtsEndpoint $endpoint, array $params): void
+    protected function buildUrl(AtsEndpoint $endpoint, array $path, array $query = []): string
     {
-        foreach ($endpoint->queryParams() as $queryParam) {
-            if ($queryParam->required && empty($params[$queryParam->name])) {
-                throw new MissingQueryParamException($queryParam->name, $endpoint);
+        $url = $this->baseUrl . $endpoint->resolve(['projectId' => $this->projectId, ...$path]);
+
+        if ($query !== []) {
+            $url .= (\str_contains($url, '?') ? '&' : '?') . \http_build_query($query);
+        }
+
+        return $url;
+    }
+
+    private function validateRequiredQueryParams(AtsEndpoint $endpoint, array $query): void
+    {
+        foreach ($endpoint->queryParams() as $param) {
+            if (! $param->required) {
+                continue;
+            }
+
+            $value = $query[$param->name] ?? null;
+
+            if ($value === null || $value === '') {
+                throw new MissingQueryParamException($param->name, $endpoint);
             }
         }
     }

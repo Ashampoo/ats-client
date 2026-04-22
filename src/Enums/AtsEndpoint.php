@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Ashampoo\AtsClient\Enums;
 
 use Ashampoo\AtsClient\QueryParam;
@@ -28,19 +30,17 @@ enum AtsEndpoint: string
             self::MachineTranslationAll,
             self::MemoryTranslation,
             self::MemoryTranslationAll => 'POST',
-            default                    => 'GET',
+            default => 'GET',
         };
     }
 
     public function resolve(array $params = []): string
     {
-        $path = $this->value;
-
-        foreach ($params as $key => $value) {
-            $path = str_replace("{{$key}}", $value, $path);
-        }
-
-        return $path;
+        return \preg_replace_callback(
+            '/\{(\w+)\}/',
+            fn (array $matches) => $params[$matches[1]] ?? $matches[0],
+            $this->value,
+        );
     }
 
     /** @return QueryParam[] */
@@ -67,7 +67,15 @@ enum AtsEndpoint: string
             self::MemoryTranslationAll => [
                 new QueryParam('language'),
             ],
-            self::TranslationImport => [],
+            self::TranslationImport => [
+                new QueryParam('language', required: true),
+                new QueryParam('sourceLanguage'),
+                new QueryParam('importIds', required: true),
+                new QueryParam('importTranslations', required: true),
+                new QueryParam('overWriteTranslations', required: true),
+                new QueryParam('formatId'),
+                new QueryParam('removeNotFoundIds'),
+            ],
         };
     }
 }

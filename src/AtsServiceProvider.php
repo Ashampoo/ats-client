@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Ashampoo\AtsClient;
 
+use Ashampoo\AtsClient\Contracts\AtsClientInterface;
 use Illuminate\Support\ServiceProvider;
 
 class AtsServiceProvider extends ServiceProvider
@@ -10,7 +13,7 @@ class AtsServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/ats.php', 'ats');
 
-        $this->app->singleton(AtsClient::class, function ($app) {
+        $this->app->singleton(AtsClientInterface::class, function ($app) {
             $config = $app['config']['ats'];
 
             return new AtsClient(
@@ -19,6 +22,8 @@ class AtsServiceProvider extends ServiceProvider
                 projectId: $config['project_id'],
             );
         });
+
+        $this->app->alias(AtsClientInterface::class, AtsClient::class);
     }
 
     public function boot(): void

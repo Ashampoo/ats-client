@@ -1,13 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Ashampoo\AtsClient\Exceptions;
 
 use Ashampoo\AtsClient\Enums\AtsEndpoint;
 
-class MissingQueryParamException extends \InvalidArgumentException
+class MissingQueryParamException extends AtsException
 {
     public function __construct(string $param, AtsEndpoint $endpoint)
     {
-        parent::__construct("Required query parameter \"{$param}\" is missing for endpoint {$endpoint->name}.");
+        parent::__construct(\sprintf('Required query parameter "%s" is missing for endpoint %s.', $param, $endpoint->name));
     }
 }
