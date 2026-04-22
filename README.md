@@ -30,7 +30,7 @@ Set in `.env`:
 ```
 ATS_BASEURL=https://translationstudio.ashampoo.com
 ATS_TOKEN=your-bearer-token
-ATS_PROJECT_ID=019d8ab7-bacb-7427-8ca9-bca0ccde7566
+ATS_PROJECT_ID=your-product-id
 ```
 
 All three keys are required when resolving the client from the container;
