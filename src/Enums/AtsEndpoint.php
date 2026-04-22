@@ -2,6 +2,8 @@
 
 namespace Ashampoo\AtsClient\Enums;
 
+use Ashampoo\AtsClient\QueryParam;
+
 enum AtsEndpoint: string
 {
     // ProjectEndpoints
@@ -10,22 +12,23 @@ enum AtsEndpoint: string
     case TranslationsAll = '/api/project/{projectId}/translations/all';
     case TranslationImport = '/api/project/{projectId}/import';
 
-        // MachineTranslationEndpoints
+    // MachineTranslationEndpoints
     case MachineTranslation = '/api/machinetranslations/{projectId}/generate';
     case MachineTranslationAll = '/api/machinetranslations/{projectId}/generate/all';
 
-        // TranslationMemoryEndpoints
+    // TranslationMemoryEndpoints
     case MemoryTranslation = '/api/translationmemory/{projectId}/generate';
     case MemoryTranslationAll = '/api/translationmemory/{projectId}/generate/all';
-
 
     public function method(): string
     {
         return match ($this) {
-            self::TranslationImport => 'POST',
-            self::MachineTranslation => 'POST',
-            self::MachineTranslationAll => 'POST',
-            default => 'GET',
+            self::TranslationImport,
+            self::MachineTranslation,
+            self::MachineTranslationAll,
+            self::MemoryTranslation,
+            self::MemoryTranslationAll => 'POST',
+            default                    => 'GET',
         };
     }
 
@@ -40,15 +43,31 @@ enum AtsEndpoint: string
         return $path;
     }
 
+    /** @return QueryParam[] */
     public function queryParams(): array
     {
         return match ($this) {
-            self::Translations    => ['language', 'contextSplitting'],
-            self::TranslationsAll => ['contextSplitting'],
-            self::LangInfo        => [],
+            self::Translations => [
+                new QueryParam('language', required: true),
+                new QueryParam('filter'),
+                new QueryParam('formatId'),
+                new QueryParam('contextSplitting'),
+            ],
+            self::TranslationsAll => [
+                new QueryParam('filter'),
+                new QueryParam('formatId'),
+                new QueryParam('contextSplitting'),
+            ],
+            self::LangInfo => [
+                new QueryParam('language', required: true),
+            ],
+            self::MachineTranslation,
+            self::MachineTranslationAll,
+            self::MemoryTranslation,
+            self::MemoryTranslationAll => [
+                new QueryParam('language'),
+            ],
             self::TranslationImport => [],
-            self::MachineTranslation, self::MachineTranslationAll => ['language'],
-            self::MemoryTranslation, self::MemoryTranslationAll   => ['language'],
         };
     }
 }
