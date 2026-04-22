@@ -22,6 +22,14 @@ class AtsClient implements AtsClientInterface
         protected string $projectId,
     ) {}
 
+    /**
+     * @param array<string, scalar> $path  Values for path placeholders (e.g. ['projectId' => '…'])
+     * @param array<string, mixed>  $query Query-string parameters, validated against {@see AtsEndpoint::queryParams()}
+     * @param array<string, mixed>  $body  JSON body; ignored for GET endpoints
+     *
+     * @throws MissingQueryParamException When a required query parameter is absent
+     * @throws AtsRequestException        When the HTTP request returns a 4xx/5xx response
+     */
     public function send(
         AtsEndpoint $endpoint,
         array $path = [],
@@ -42,6 +50,15 @@ class AtsClient implements AtsClientInterface
         }
     }
 
+    /**
+     * @param array<string, scalar> $path       Values for path placeholders
+     * @param array<string, mixed>  $query      Query-string parameters, validated against {@see AtsEndpoint::queryParams()}
+     * @param array<string, mixed>  $formFields Extra multipart form fields sent alongside the file
+     *
+     * @throws InvalidArgumentException   When the file does not exist or is not readable
+     * @throws MissingQueryParamException When a required query parameter is absent
+     * @throws AtsRequestException        When the HTTP request returns a 4xx/5xx response
+     */
     public function upload(
         AtsEndpoint $endpoint,
         string $filePath,
@@ -58,9 +75,15 @@ class AtsClient implements AtsClientInterface
 
         $url = $this->buildUrl($endpoint, $path, $query);
 
+        $contents = \file_get_contents($filePath);
+
+        if ($contents === false) {
+            throw new InvalidArgumentException(\sprintf('Failed to read file "%s".', $filePath));
+        }
+
         try {
             return $this->request()
-                ->attach($fieldName, \file_get_contents($filePath), \basename($filePath))
+                ->attach($fieldName, $contents, \basename($filePath))
                 ->post($url, $formFields);
         } catch (RequestException $e) {
             throw new AtsRequestException($e);
@@ -74,6 +97,10 @@ class AtsClient implements AtsClientInterface
             ->throw();
     }
 
+    /**
+     * @param array<string, scalar> $path
+     * @param array<string, mixed>  $query
+     */
     protected function buildUrl(AtsEndpoint $endpoint, array $path, array $query = []): string
     {
         $url = $this->baseUrl . $endpoint->resolve(['projectId' => $this->projectId, ...$path]);
@@ -85,6 +112,11 @@ class AtsClient implements AtsClientInterface
         return $url;
     }
 
+    /**
+     * @param array<string, mixed> $query
+     *
+     * @throws MissingQueryParamException
+     */
     private function validateRequiredQueryParams(AtsEndpoint $endpoint, array $query): void
     {
         foreach ($endpoint->queryParams() as $param) {

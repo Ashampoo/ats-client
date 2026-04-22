@@ -2,7 +2,10 @@
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="vendor/autoload.php"
-         colors="true">
+         colors="true"
+         cacheDirectory="build/phpunit"
+         failOnWarning="true"
+         failOnRisky="true">
     <testsuites>
         <testsuite name="AtsClient">
             <directory>tests</directory>

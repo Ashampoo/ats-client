@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Ashampoo\AtsClient;
 
 use Ashampoo\AtsClient\Contracts\AtsClientInterface;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 class AtsServiceProvider extends ServiceProvider
 {
@@ -13,13 +15,25 @@ class AtsServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/ats.php', 'ats');
 
-        $this->app->singleton(AtsClientInterface::class, function ($app) {
-            $config = $app['config']['ats'];
+        $this->app->singleton(AtsClientInterface::class, function (Application $app): AtsClient {
+            $baseUrl = $app->make('config')->get('ats.base_url');
+            $token = $app->make('config')->get('ats.token');
+            $projectId = $app->make('config')->get('ats.project_id');
+
+            if (! \is_string($baseUrl) || $baseUrl === '') {
+                throw new InvalidArgumentException('ATS config "base_url" is missing. Set ATS_BASEURL in your .env.');
+            }
+            if (! \is_string($token) || $token === '') {
+                throw new InvalidArgumentException('ATS config "token" is missing. Set ATS_TOKEN in your .env.');
+            }
+            if (! \is_string($projectId) || $projectId === '') {
+                throw new InvalidArgumentException('ATS config "project_id" is missing. Set ATS_PROJECT_ID in your .env.');
+            }
 
             return new AtsClient(
-                baseUrl: rtrim($config['base_url'], '/'),
-                token: $config['token'],
-                projectId: $config['project_id'],
+                baseUrl: \rtrim($baseUrl, '/'),
+                token: $token,
+                projectId: $projectId,
             );
         });
 

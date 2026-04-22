@@ -34,13 +34,21 @@ enum AtsEndpoint: string
         };
     }
 
+    /**
+     * Substitute `{placeholder}` tokens in the endpoint path with the given values.
+     *
+     * Keys without a matching placeholder are ignored; placeholders without
+     * a provided value are left intact in the returned path.
+     *
+     * @param array<string, scalar> $params
+     */
     public function resolve(array $params = []): string
     {
         return \preg_replace_callback(
             '/\{(\w+)\}/',
-            fn (array $matches) => $params[$matches[1]] ?? $matches[0],
+            fn (array $matches): string => (string) ($params[$matches[1]] ?? $matches[0]),
             $this->value,
-        );
+        ) ?? $this->value;
     }
 
     /** @return QueryParam[] */

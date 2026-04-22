@@ -14,6 +14,13 @@ class AtsRequestException extends AtsException
         parent::__construct($inner->getMessage(), $inner->getCode(), $inner);
     }
 
+    /**
+     * The HTTP response that triggered the error.
+     *
+     * Always set: Laravel's RequestException is only thrown once a response
+     * is available. Network-level failures surface as ConnectionException
+     * instead and are not wrapped here.
+     */
     public function getResponse(): Response
     {
         return $this->inner->response;
