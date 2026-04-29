@@ -17,4 +17,10 @@ return [
 
     'project_id' => env('ATS_PROJECT_ID'),
 
+    /*
+    | Request timeout in seconds. Translation imports and bulk machine
+    | translation runs can take a while; raise this if needed.
+    */
+    'timeout' => (int) env('ATS_TIMEOUT', 30),
+
 ];

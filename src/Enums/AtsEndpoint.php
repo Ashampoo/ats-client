@@ -34,6 +34,14 @@ enum AtsEndpoint: string
         };
     }
 
+    public function requiresBody(): bool
+    {
+        return match ($this) {
+            self::TranslationImport => true,
+            default => false,
+        };
+    }
+
     /**
      * Substitute `{placeholder}` tokens in the endpoint path with the given values.
      *
@@ -60,7 +68,7 @@ enum AtsEndpoint: string
                 new QueryParam('filter'),
                 new QueryParam('formatId'),
                 new QueryParam('contextSplitting'),
-            ],
+            ], 
             self::TranslationsAll => [
                 new QueryParam('filter'),
                 new QueryParam('formatId'),

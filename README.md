@@ -31,19 +31,23 @@ Set in `.env`:
 ATS_BASEURL=https://translationstudio.ashampoo.com
 ATS_TOKEN=your-bearer-token
 ATS_PROJECT_ID=your-product-id
+ATS_TIMEOUT=30
 ```
 
-All three keys are required when resolving the client from the container;
-the service provider throws `InvalidArgumentException` early with a clear
-message if one is missing.
+`ATS_BASEURL`, `ATS_TOKEN`, and `ATS_PROJECT_ID` are required when resolving
+the client from the container; the service provider throws
+`InvalidArgumentException` early with a clear message if one is missing.
+`ATS_TIMEOUT` is optional and defaults to `30` seconds.
 
 ## Usage
+
+The public API consists of typed methods, one per endpoint. Each method
+returns Laravel's `Illuminate\Http\Client\Response`.
 
 ### Via dependency injection
 
 ```php
 use Ashampoo\AtsClient\Contracts\AtsClientInterface;
-use Ashampoo\AtsClient\Enums\AtsEndpoint;
 
 class ExportController
 {
@@ -51,10 +55,7 @@ class ExportController
 
     public function __invoke()
     {
-        $response = $this->ats->send(
-            AtsEndpoint::Translations,
-            query: ['language' => 'de'],
-        );
+        $response = $this->ats->getTranslations(language: 'de');
 
         return $response->json();
     }
@@ -65,57 +66,47 @@ class ExportController
 
 ```php
 use Ashampoo\AtsClient\Facades\Ats;
-use Ashampoo\AtsClient\Enums\AtsEndpoint;
 
-$response = Ats::send(AtsEndpoint::LangInfo, query: ['language' => 'de']);
+$response = Ats::getLangInfo('de');
 ```
 
-### Request anatomy
-
-Every call distinguishes three concepts:
-
-| Parameter | Where it goes             | When to use                                            |
-| --------- | ------------------------- | ------------------------------------------------------ |
-| `$path`   | `{placeholder}` in URL    | Usually empty — `projectId` is injected automatically. |
-| `$query`  | `?key=value` query string | Declared per endpoint; validated (see below).          |
-| `$body`   | JSON request body         | Only for POST endpoints that accept a payload.         |
-
-### GET example
+### GET — fetching translations
 
 ```php
-Ats::send(AtsEndpoint::Translations, query: [
-    'language' => 'de',
-    'filter'   => 'untranslated',
-    'formatId' => 'xliff',
-]);
+Ats::getTranslations(
+    language: 'de',
+    filter: 'untranslated',
+    formatId: 'xliff',
+    contextSplitting: true,
+);
+
+Ats::getAllTranslations(filter: 'untranslated');
 ```
 
-### POST with query + JSON body (TranslationImport)
+### POST — JSON import
 
 ```php
-Ats::send(
-    AtsEndpoint::TranslationImport,
-    query: [
-        'language'              => 'de',
-        'importIds'             => '1,2,3',
-        'importTranslations'    => 'true',
-        'overWriteTranslations' => 'false',
-    ],
+use Ashampoo\AtsClient\Requests\TranslationImportRequest;
+
+Ats::importTranslations(new TranslationImportRequest(
+    language: 'de',
+    importIds: true,
+    importTranslations: true,
+    overWriteTranslations: false,
     body: [
         'id-1' => 'Hallo Welt',
         'id-2' => 'Guten Tag',
     ],
-);
+));
 ```
 
-### File upload
+### Machine translation / Translation memory
 
 ```php
-Ats::upload(
-    AtsEndpoint::TranslationImport,
-    filePath: storage_path('app/import.zip'),
-    query:    ['language' => 'de'],
-);
+Ats::generateMachineTranslation('de');
+Ats::generateAllMachineTranslations();
+Ats::generateMemoryTranslation('de');
+Ats::generateAllMemoryTranslations();
 ```
 
 ## Endpoints
@@ -140,19 +131,23 @@ before any HTTP call is made.
 ## Exceptions
 
 All exceptions extend the abstract [`AtsException`](src/Exceptions/AtsException.php)
-and are in `Ashampoo\AtsClient\Exceptions\`:
+and live in `Ashampoo\AtsClient\Exceptions\`:
 
-| Exception                       | When                                                          |
-| ------------------------------- | ------------------------------------------------------------- |
-| `MissingQueryParamException`    | Required query parameter not provided before the HTTP call.   |
-| `AtsRequestException`           | Server returned 4xx/5xx. `getResponse(): Response` exposes it.|
-| `InvalidArgumentException` (PHP core) | `upload()` called with non-existent/unreadable file.    |
+| Exception                              | When                                                            |
+| -------------------------------------- | --------------------------------------------------------------- |
+| `MissingQueryParamException`           | Required query parameter not provided before the HTTP call.    |
+| `MissingBodyException`                 | Endpoint requires a JSON body but none was supplied.           |
+| `UnresolvedPathPlaceholderException`   | A `{placeholder}` in the endpoint path was never substituted.  |
+| `AtsRequestException`                  | Server returned 4xx/5xx. `getResponse(): Response` exposes it. |
 
 Typical handling:
 
 ```php
+use Ashampoo\AtsClient\Exceptions\AtsRequestException;
+use Ashampoo\AtsClient\Exceptions\MissingQueryParamException;
+
 try {
-    $response = Ats::send($endpoint, query: $query, body: $body);
+    $response = Ats::getTranslations('de');
 } catch (MissingQueryParamException $e) {
     // caller bug — log, surface to user
 } catch (AtsRequestException $e) {

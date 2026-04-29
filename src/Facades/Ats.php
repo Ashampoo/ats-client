@@ -5,11 +5,19 @@ declare(strict_types=1);
 namespace Ashampoo\AtsClient\Facades;
 
 use Ashampoo\AtsClient\Contracts\AtsClientInterface;
+use Ashampoo\AtsClient\Requests\TranslationImportRequest;
+use Ashampoo\AtsClient\Requests\TranslationUploadRequest;
 use Illuminate\Support\Facades\Facade;
 
 /**
- * @method static \Illuminate\Http\Client\Response send(\Ashampoo\AtsClient\Enums\AtsEndpoint $endpoint, array<string, scalar> $path = [], array<string, mixed> $query = [], array<string, mixed> $body = [])
- * @method static \Illuminate\Http\Client\Response upload(\Ashampoo\AtsClient\Enums\AtsEndpoint $endpoint, string $filePath, string $fieldName = 'file', array<string, scalar> $path = [], array<string, mixed> $query = [], array<string, mixed> $formFields = [])
+ * @method static \Illuminate\Http\Client\Response getTranslations(string $language, ?string $filter = null, ?string $formatId = null, ?bool $contextSplitting = null)
+ * @method static \Illuminate\Http\Client\Response getLangInfo(string $language)
+ * @method static \Illuminate\Http\Client\Response getAllTranslations(?string $filter = null, ?string $formatId = null, ?bool $contextSplitting = null)
+ * @method static \Illuminate\Http\Client\Response importTranslations(TranslationImportRequest $request)
+ * @method static \Illuminate\Http\Client\Response generateMachineTranslation(?string $language = null)
+ * @method static \Illuminate\Http\Client\Response generateAllMachineTranslations(?string $language = null)
+ * @method static \Illuminate\Http\Client\Response generateMemoryTranslation(?string $language = null)
+ * @method static \Illuminate\Http\Client\Response generateAllMemoryTranslations(?string $language = null)
  *
  * @see \Ashampoo\AtsClient\AtsClient
  */

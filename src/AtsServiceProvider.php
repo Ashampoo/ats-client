@@ -16,9 +16,11 @@ class AtsServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__ . '/../config/ats.php', 'ats');
 
         $this->app->singleton(AtsClientInterface::class, function (Application $app): AtsClient {
-            $baseUrl = $app->make('config')->get('ats.base_url');
-            $token = $app->make('config')->get('ats.token');
-            $projectId = $app->make('config')->get('ats.project_id');
+            $config = $app->make('config');
+            $baseUrl = $config->get('ats.base_url');
+            $token = $config->get('ats.token');
+            $projectId = $config->get('ats.project_id');
+            $timeout = $config->get('ats.timeout', 30);
 
             if (! \is_string($baseUrl) || $baseUrl === '') {
                 throw new InvalidArgumentException('ATS config "base_url" is missing. Set ATS_BASEURL in your .env.');
@@ -34,6 +36,7 @@ class AtsServiceProvider extends ServiceProvider
                 baseUrl: \rtrim($baseUrl, '/'),
                 token: $token,
                 projectId: $projectId,
+                timeout: \is_numeric($timeout) ? (int) $timeout : 30,
             );
         });
 

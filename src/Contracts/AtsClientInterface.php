@@ -4,43 +4,44 @@ declare(strict_types=1);
 
 namespace Ashampoo\AtsClient\Contracts;
 
-use Ashampoo\AtsClient\Enums\AtsEndpoint;
 use Ashampoo\AtsClient\Exceptions\AtsRequestException;
-use Ashampoo\AtsClient\Exceptions\MissingQueryParamException;
+use Ashampoo\AtsClient\Requests\TranslationImportRequest;
+use Ashampoo\AtsClient\Requests\TranslationUploadRequest;
 use Illuminate\Http\Client\Response;
 
 interface AtsClientInterface
 {
-    /**
-     * @param array<string, scalar> $path  Path-placeholder values, e.g. ['projectId' => '…']
-     * @param array<string, mixed>  $query Query-string parameters
-     * @param array<string, mixed>  $body  JSON body (ignored for GET endpoints)
-     *
-     * @throws MissingQueryParamException
-     * @throws AtsRequestException
-     */
-    public function send(
-        AtsEndpoint $endpoint,
-        array $path = [],
-        array $query = [],
-        array $body = [],
+    /** @throws AtsRequestException */
+    public function getTranslations(
+        string $language,
+        ?string $filter = null,
+        ?string $formatId = null,
+        ?bool $contextSplitting = null,
     ): Response;
 
-    /**
-     * @param array<string, scalar> $path       Path-placeholder values
-     * @param array<string, mixed>  $query      Query-string parameters
-     * @param array<string, mixed>  $formFields Extra multipart form fields sent alongside the file
-     *
-     * @throws MissingQueryParamException
-     * @throws AtsRequestException
-     * @throws \InvalidArgumentException when the file does not exist or is not readable
-     */
-    public function upload(
-        AtsEndpoint $endpoint,
-        string $filePath,
-        string $fieldName = 'file',
-        array $path = [],
-        array $query = [],
-        array $formFields = [],
+    /** @throws AtsRequestException */
+    public function getLangInfo(string $language): Response;
+
+    /** @throws AtsRequestException */
+    public function getAllTranslations(
+        ?string $filter = null,
+        ?string $formatId = null,
+        ?bool $contextSplitting = null,
     ): Response;
+
+    /** @throws AtsRequestException */
+    public function importTranslations(TranslationImportRequest $request): Response;
+
+
+    /** @throws AtsRequestException */
+    public function generateMachineTranslation(?string $language = null): Response;
+
+    /** @throws AtsRequestException */
+    public function generateAllMachineTranslations(?string $language = null): Response;
+
+    /** @throws AtsRequestException */
+    public function generateMemoryTranslation(?string $language = null): Response;
+
+    /** @throws AtsRequestException */
+    public function generateAllMemoryTranslations(?string $language = null): Response;
 }
