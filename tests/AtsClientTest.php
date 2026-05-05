@@ -8,8 +8,9 @@ use Ashampoo\AtsClient\AtsClient;
 use Ashampoo\AtsClient\Exceptions\AtsRequestException;
 use Ashampoo\AtsClient\Exceptions\MissingQueryParamException;
 use Ashampoo\AtsClient\Requests\TranslationImportRequest;
+use Ashampoo\AtsClient\Translations\TranslationArchive;
 use Illuminate\Support\Facades\Http;
-use InvalidArgumentException;
+use ZipArchive;
 
 class AtsClientTest extends TestCase
 {
@@ -80,6 +81,37 @@ class AtsClientTest extends TestCase
         } catch (AtsRequestException $e) {
             $this->assertSame(404, $e->getResponse()->status());
             $this->assertSame(['error' => 'Not Found'], $e->getResponse()->json());
+        }
+    }
+
+    public function test_download_all_translations_returns_decoded_archive(): void
+    {
+        $tempZip = (string) \tempnam(\sys_get_temp_dir(), 'ats-client-test-');
+        try {
+            $zip = new ZipArchive();
+            $this->assertTrue($zip->open($tempZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true);
+            $zip->addFromString('de.json', (string) \json_encode(['greeting' => 'Hallo']));
+            $zip->addFromString('en-us.json', (string) \json_encode(['greeting' => 'Hello']));
+            $zip->close();
+
+            Http::fake([
+                '*' => Http::response((string) \file_get_contents($tempZip)),
+            ]);
+
+            $archive = $this->client->downloadAllTranslations(filter: 'untranslated');
+
+            $this->assertInstanceOf(TranslationArchive::class, $archive);
+            $this->assertSame(['de', 'en-us'], $archive->locales());
+            $this->assertSame(['greeting' => 'Hallo'], $archive->get('de'));
+            $this->assertSame(['greeting' => 'Hello'], $archive->get('en-us'));
+
+            Http::assertSent(fn($r) => $r->method() === 'GET'
+                && \str_contains($r->url(), '/api/project/test-project/translations/all')
+                && \str_contains($r->url(), 'filter=untranslated'));
+        } finally {
+            if (\is_file($tempZip)) {
+                @\unlink($tempZip);
+            }
         }
     }
 

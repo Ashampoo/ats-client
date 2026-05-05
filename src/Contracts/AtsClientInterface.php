@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Ashampoo\AtsClient\Contracts;
 
 use Ashampoo\AtsClient\Exceptions\AtsRequestException;
+use Ashampoo\AtsClient\Exceptions\InvalidTranslationArchiveException;
 use Ashampoo\AtsClient\Requests\TranslationImportRequest;
-use Ashampoo\AtsClient\Requests\TranslationUploadRequest;
+use Ashampoo\AtsClient\Translations\TranslationArchive;
 use Illuminate\Http\Client\Response;
 
 interface AtsClientInterface
@@ -28,6 +29,19 @@ interface AtsClientInterface
         ?string $formatId = null,
         ?bool $contextSplitting = null,
     ): Response;
+
+    /**
+     * Convenience wrapper around {@see self::getAllTranslations()} that downloads
+     * the ZIP and decodes its per-locale JSON files into a typed value object.
+     *
+     * @throws AtsRequestException                 On HTTP errors from the ATS API
+     * @throws InvalidTranslationArchiveException  When the response body is not a valid ZIP or JSON payload
+     */
+    public function downloadAllTranslations(
+        ?string $filter = null,
+        ?string $formatId = null,
+        ?bool $contextSplitting = null,
+    ): TranslationArchive;
 
     /** @throws AtsRequestException */
     public function importTranslations(TranslationImportRequest $request): Response;

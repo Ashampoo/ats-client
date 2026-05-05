@@ -7,16 +7,16 @@ namespace Ashampoo\AtsClient;
 use Ashampoo\AtsClient\Contracts\AtsClientInterface;
 use Ashampoo\AtsClient\Enums\AtsEndpoint;
 use Ashampoo\AtsClient\Exceptions\AtsRequestException;
+use Ashampoo\AtsClient\Exceptions\InvalidTranslationArchiveException;
 use Ashampoo\AtsClient\Exceptions\MissingBodyException;
 use Ashampoo\AtsClient\Exceptions\MissingQueryParamException;
 use Ashampoo\AtsClient\Exceptions\UnresolvedPathPlaceholderException;
 use Ashampoo\AtsClient\Requests\TranslationImportRequest;
-use Ashampoo\AtsClient\Requests\TranslationUploadRequest;
+use Ashampoo\AtsClient\Translations\TranslationArchive;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use InvalidArgumentException;
 
 class AtsClient implements AtsClientInterface
 {
@@ -58,6 +58,23 @@ class AtsClient implements AtsClientInterface
         ]));
     }
 
+    /**
+     * Convenience wrapper around {@see self::getAllTranslations()} that downloads
+     * the ZIP and decodes its per-locale JSON files into a typed value object.
+     *
+     * @throws AtsRequestException                 On HTTP errors from the ATS API
+     * @throws InvalidTranslationArchiveException  When the response body is not a valid ZIP or JSON payload
+     */
+    public function downloadAllTranslations(
+        ?string $filter = null,
+        ?string $formatId = null,
+        ?bool $contextSplitting = null,
+    ): TranslationArchive {
+        return TranslationArchive::fromResponse(
+            $this->getAllTranslations($filter, $formatId, $contextSplitting),
+        );
+    }
+
     public function importTranslations(TranslationImportRequest $request): Response
     {
         return $this->send(
@@ -67,42 +84,6 @@ class AtsClient implements AtsClientInterface
         );
     }
 
-    public function uploadTranslations(TranslationUploadRequest $request): Response
-    {
-        if (! \is_file($request->filePath) || ! \is_readable($request->filePath)) {
-            throw new InvalidArgumentException(\sprintf(
-                'Upload file does not exist or is not readable: "%s".',
-                $request->filePath,
-            ));
-        }
-
-        $endpoint = AtsEndpoint::TranslationImport;
-        $query = $this->importQuery($request);
-
-        $this->validateRequiredQueryParams($endpoint, $query);
-
-        $url = $this->buildUrl($endpoint, [], $query);
-        $stream = \fopen($request->filePath, 'rb');
-
-        if ($stream === false) {
-            throw new InvalidArgumentException(\sprintf(
-                'Unable to open upload file: "%s".',
-                $request->filePath,
-            ));
-        }
-
-        try {
-            return $this->request()
-                ->attach('file', $stream, \basename($request->filePath))
-                ->post($url);
-        } catch (RequestException $e) {
-            throw new AtsRequestException($e);
-        } finally {
-            if (\is_resource($stream)) {
-                \fclose($stream);
-            }
-        }
-    }
 
     public function generateMachineTranslation(?string $language = null): Response
     {
@@ -200,7 +181,7 @@ class AtsClient implements AtsClientInterface
     /**
      * @return array<string, mixed>
      */
-    private function importQuery(TranslationImportRequest|TranslationUploadRequest $request): array
+    private function importQuery(TranslationImportRequest $request): array
     {
         return $this->compactQuery([
             'language' => $request->language,
@@ -219,7 +200,7 @@ class AtsClient implements AtsClientInterface
      */
     private function compactQuery(array $query): array
     {
-        return \array_filter($query, fn ($v) => $v !== null);
+        return \array_filter($query, fn($v) => $v !== null);
     }
 
     private function boolAsInt(?bool $value): ?int
