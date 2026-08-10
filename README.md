@@ -78,6 +78,7 @@ Ats::getTranslations(
     filter: 'untranslated',
     formatId: 'xliff',
     contextSplitting: true,
+    updatedSince: '2017-07-21T17:32:28Z',
 );
 
 Ats::getAllTranslations(filter: 'untranslated');
