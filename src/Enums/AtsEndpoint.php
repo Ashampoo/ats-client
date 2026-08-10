@@ -14,11 +14,11 @@ enum AtsEndpoint: string
     case TranslationsAll = '/api/project/{projectId}/translations/all';
     case TranslationImport = '/api/project/{projectId}/import';
 
-    // MachineTranslationEndpoints
+        // MachineTranslationEndpoints
     case MachineTranslation = '/api/machinetranslations/{projectId}/generate';
     case MachineTranslationAll = '/api/machinetranslations/{projectId}/generate/all';
 
-    // TranslationMemoryEndpoints
+        // TranslationMemoryEndpoints
     case MemoryTranslation = '/api/translationmemory/{projectId}/generate';
     case MemoryTranslationAll = '/api/translationmemory/{projectId}/generate/all';
 
@@ -54,7 +54,7 @@ enum AtsEndpoint: string
     {
         return \preg_replace_callback(
             '/\{(\w+)\}/',
-            fn (array $matches): string => (string) ($params[$matches[1]] ?? $matches[0]),
+            fn(array $matches): string => (string) ($params[$matches[1]] ?? $matches[0]),
             $this->value,
         ) ?? $this->value;
     }
@@ -68,11 +68,13 @@ enum AtsEndpoint: string
                 new QueryParam('filter'),
                 new QueryParam('formatId'),
                 new QueryParam('contextSplitting'),
-            ], 
+                new QueryParam('updatedSince'),
+            ],
             self::TranslationsAll => [
                 new QueryParam('filter'),
                 new QueryParam('formatId'),
                 new QueryParam('contextSplitting'),
+                new QueryParam('updatedSince'),
             ],
             self::LangInfo => [
                 new QueryParam('language', required: true),
