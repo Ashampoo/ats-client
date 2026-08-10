@@ -18,6 +18,7 @@ interface AtsClientInterface
         ?string $filter = null,
         ?string $formatId = null,
         ?bool $contextSplitting = null,
+        ?string $updatedSince = null,
     ): Response;
 
     /** @throws AtsRequestException */
@@ -28,6 +29,7 @@ interface AtsClientInterface
         ?string $filter = null,
         ?string $formatId = null,
         ?bool $contextSplitting = null,
+        ?string $updatedSince = null,
     ): Response;
 
     /**
@@ -41,6 +43,7 @@ interface AtsClientInterface
         ?string $filter = null,
         ?string $formatId = null,
         ?bool $contextSplitting = null,
+        ?string $updatedSince = null,
     ): TranslationArchive;
 
     /** @throws AtsRequestException */

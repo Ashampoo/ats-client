@@ -32,12 +32,14 @@ class AtsClient implements AtsClientInterface
         ?string $filter = null,
         ?string $formatId = null,
         ?bool $contextSplitting = null,
+        ?string $updatedSince = null,
     ): Response {
         return $this->send(AtsEndpoint::Translations, query: $this->compactQuery([
             'language' => $language,
             'filter' => $filter,
             'formatId' => $formatId,
             'contextSplitting' => $this->boolAsInt($contextSplitting),
+            'updatedSince' => $updatedSince ?? null,
         ]));
     }
 
@@ -50,11 +52,13 @@ class AtsClient implements AtsClientInterface
         ?string $filter = null,
         ?string $formatId = null,
         ?bool $contextSplitting = null,
+        ?string $updatedSince = null,
     ): Response {
         return $this->send(AtsEndpoint::TranslationsAll, query: $this->compactQuery([
             'filter' => $filter,
             'formatId' => $formatId,
             'contextSplitting' => $this->boolAsInt($contextSplitting),
+            'updatedSince' => $updatedSince ?? null,
         ]));
     }
 
@@ -69,9 +73,10 @@ class AtsClient implements AtsClientInterface
         ?string $filter = null,
         ?string $formatId = null,
         ?bool $contextSplitting = null,
+        ?string $updatedSince = null,
     ): TranslationArchive {
         return TranslationArchive::fromResponse(
-            $this->getAllTranslations($filter, $formatId, $contextSplitting),
+            $this->getAllTranslations($filter, $formatId, $contextSplitting, $updatedSince),
         );
     }
 
