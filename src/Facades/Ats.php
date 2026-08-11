@@ -10,7 +10,7 @@ use Ashampoo\AtsClient\Requests\TranslationUploadRequest;
 use Illuminate\Support\Facades\Facade;
 
 /**
- * @method static \Illuminate\Http\Client\Response getTranslations(string $language, ?string $filter = null, ?string $formatId = null, ?bool $contextSplitting = null)
+ * @method static \Illuminate\Http\Client\Response getTranslations(string $language, ?string $filter = null, ?string $formatId = null, ?bool $contextSplitting = null, ?string $updatedSince = null)
  * @method static \Illuminate\Http\Client\Response getLangInfo(string $language)
  * @method static \Illuminate\Http\Client\Response getAllTranslations(?string $filter = null, ?string $formatId = null, ?bool $contextSplitting = null)
  * @method static \Illuminate\Http\Client\Response importTranslations(TranslationImportRequest $request)
